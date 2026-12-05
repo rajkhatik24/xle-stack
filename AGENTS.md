@@ -1,303 +1,151 @@
-# XLE Manipulation — Agent Guide
+# XLe Stack — Agent Guide
 
 ## Project Goal
 
-Build a sim-to-real manipulation pipeline for the XLe robot.
+Develop a modular robotics software stack for XLeRobot, supporting physical hardware, simulation, perception, manipulation, navigation, teleoperation and learned policies.
 
-Current scope is manipulation only.
-
-Pipeline:
-
-1. Simulate XLe in NVIDIA Isaac Sim.
-2. Teleoperate XLe in simulation.
-3. Record manipulation demonstrations.
-4. Train an imitation-learning policy.
-5. Run policy inference in Isaac Sim.
-6. Add domain randomization / synthetic data.
-7. Transfer the pipeline to the physical XLe robot.
-
-Future scope includes mobile-base navigation and SLAM, but those are NOT
-current priorities.
-
----
+The project serves as both a functional robotics platform and a hands-on learning environment for production robotics software engineering.
 
 ## System Architecture
 
-The development machine runs Windows 11 with WSL2.
-
-### Windows
-
-NVIDIA Isaac Sim 6.0.1 is installed natively at:
-
-C:\isaac-sim
-
-Isaac simulation scripts MUST execute using the Windows Isaac Python
-environment.
-
-From WSL, use:
-
-./scripts/isaac.sh <script>
-
-Example:
-
-./scripts/isaac.sh xle_sim/load_xle.py
-
-Do not attempt to run Isaac Sim using the normal WSL Python environment.
-
-### WSL
-
-The project is accessed from WSL at:
-
-/mnt/c/projects/xle-manipulation
-
-The WSL Python environment is:
-
-~/.venvs/xle-manipulation
-
-Activate with:
-
-source ~/.venvs/xle-manipulation/bin/activate
-
-WSL is intended for:
-
-- development
-- Git
-- data processing
-- ML training
-- dataset inspection
-- utilities
-- future ROS tooling
-
----
-
-## Current Robot Asset
-
-The XLe Isaac asset is located at:
-
-assets/xlerobot/xlerobot/xlerobot.usd
-
-It originated from the XLeRobot repository Isaac Sim assets.
-
-The complete asset hierarchy was copied because the main USD references
-supporting USD payloads, meshes, physics configuration, and materials.
-
-Do not move individual USD files without checking their references.
-
----
-
-## Code Organization
-
-Current responsibilities:
-
-### `xle_sim/`
-
-XLe-specific simulation functionality.
-
-- `robot.py` — reusable XLe loading functionality
-- `load_xle.py` — standalone XLe loading smoke test
-- `controllers/` — future XLe control and IK logic
-
-### `environments/`
-
-Environment/world definitions independent of the robot.
-
-- `scenes.py` — registry and resolution of Isaac environment assets
-
-Environment code should not contain XLe-specific control or loading logic.
-
-### `scripts/`
-
-Executable entry points and launch utilities.
-
-- `isaac.sh` — launch scripts using native Windows Isaac Python from WSL
-- `run_scenes.py` — compose an environment with the XLe robot
-
-### `teleop/`
-
-Human input interfaces. Future keyboard and Quest VR implementations belong
-here.
-
-### `recording/`
-
-Demonstration recording and replay infrastructure.
-
-### `tasks/`
-
-Task-specific definitions such as pick-and-place.
-
-### `training/`
-
-Model training, configuration, and dataset processing.
-
-### `inference/`
-
-Learned-policy execution.
-
-Avoid duplicating functionality between these modules. Entry-point scripts
-should primarily compose reusable modules rather than implement robot,
-environment, or controller logic themselves.
-
----
-
-## Current Status
-
-Working:
-
-- Git repository
-- WSL development environment
-- WSL -> Windows Isaac launcher
-- Isaac SimulationApp launch
-- XLe USD loading in Isaac Sim
-- Reusable XLe loader in `xle_sim/robot.py`
-- Isaac environment registry in `environments/scenes.py`
-- Scene runner in `scripts/run_scenes.py`
-- XLe successfully composed into the Isaac `simple_room` environment
-
-Standalone XLe test:
-
-    ./scripts/isaac.sh xle_sim/load_xle.py
-
-Scene test:
-
-    ./scripts/isaac.sh scripts/run_scenes.py --scene simple_room
-
-Current known limitation:
-
-- XLe spawn placement inside environments has not been configured yet.
-- In `simple_room`, XLe currently appears on/near the table.
-- Spawn placement is intentionally deferred and should be implemented as a
-  separate change.
-
----
-
-## Planned Architecture
-
-teleop input
-    |
-    v
-end-effector command
-    |
-    v
-XLE controller / IK
-    |
-    v
-joint targets
-    |
-    v
-Isaac articulation
-
-Teleoperation sources should eventually be interchangeable:
-
-Keyboard ----\
-Quest VR ----- > common EE action interface -> XLE controller
-Policy -------/
-
-The controller should NOT depend directly on keyboard input.
-
----
-
-## Observation Interface
-
-Target observation structure:
-
-- external RGB camera
-- wrist RGB camera
-- joint positions
-- joint velocities
-- end-effector pose
-- gripper state
-
-Additional observations may be added later.
-
----
-
-## Action Interface
-
-Prefer task-space commands rather than direct keyboard-to-joint mappings.
-
-Target action representation:
-
-[dx, dy, dz, droll, dpitch, dyaw, gripper]
-
-The same action interface should eventually work for:
-
-- keyboard teleoperation
-- VR teleoperation
-- learned policy inference
-
----
-
-## Data Collection
-
-Demonstrations should record synchronized:
-
-- RGB observations
-- robot state
-- end-effector state
-- commanded actions
-- gripper commands
-- timestamps
-- episode metadata
-
-Prefer established formats compatible with Isaac Lab / LeRobot / robomimic
-where practical instead of creating unnecessary custom dataset formats.
-
----
-
-## Sim-to-Real Principle
-
-Keep high-level interfaces independent of whether the robot is simulated or
-physical.
-
-Desired abstraction:
-
-robot.get_observation()
-robot.apply_action(action)
-
-Simulation implementation:
-
-Isaac articulation
-
-Real implementation:
-
-XLe hardware SDK / ROS interface
-
-Training and policy code should depend on the abstraction rather than directly
-on Isaac APIs whenever practical.
-
----
+### Development Workstation — G14
+
+- Windows 11 and WSL2
+- VS Code Remote SSH
+- Windows Terminal with Terminator-style shortcuts
+- NVIDIA Isaac Sim for simulation and experimentation
+
+### Robot Compute — M16
+
+- Ubuntu 22.04 LTS
+- NVIDIA RTX 3050, 4 GB VRAM
+- Docker Engine and Docker Compose
+- Tailscale SSH
+- tmux for operations and diagnostics
+- Repository: `~/Projects/xle`
+
+### Robotics Runtime
+
+- Ubuntu 24.04 container environment
+- ROS 2 Jazzy
+- Python 3.12
+- Docker-based dependency isolation
+
+Keep robotics application dependencies inside containers wherever practical.
+
+## Repository Organization
+
+The intended repository structure is:
+
+```
+xle-stack/
+├── assets/
+├── docker/
+├── ros2_ws/
+│   └── src/
+│       ├── bringup/
+│       ├── robot_description/
+│       ├── sensors/
+│       ├── hardware/
+│       ├── manipulation/
+│       ├── perception/
+│       ├── navigation/
+│       └── teleop/
+├── config/
+├── simulation/
+├── scripts/
+├── tests/
+├── docs/
+├── compose.yaml
+├── AGENTS.md
+├── README.md
+├── .gitignore
+└── .dockerignore
+```
+
+This is a target structure. Introduce directories and packages only when required.
+
+## Architectural Principles
+
+- Git manages source code and configuration.
+- Docker manages execution environments.
+- Docker Compose manages container lifecycle.
+- ROS 2 manages robotics communication.
+- ROS 2 Launch manages node bringup.
+- tmux provides an operations and debugging interface.
+
+Dockerfiles belong under `docker/`. Robotics application code belongs in the ROS 2 workspace.
+
+Do not assume that every ROS 2 package requires its own container.
+
+Use bind mounts during development and versioned, self-contained images for deployment.
+
+Prefer established robotics libraries and interfaces over unnecessary custom implementations.
+
+## Git Workflow
+
+- `main`: Stable and validated software.
+- `develop`: Integration and testing.
+- `feat/*`: Feature development.
+- `fix/*`: Bug fixes.
+- `archive/*`: Preserved historical implementations.
+
+Create small, meaningful commits. Review changes before committing. Merge features into `develop` through pull requests and promote validated changes to `main`.
+
+Do not rewrite shared branch history or force-push without explicit approval.
 
 ## Development Rules
 
-1. Keep milestones small and testable.
-2. Do not introduce ROS unless it solves an actual integration requirement.
-3. Do not introduce the mobile base or SLAM during the manipulation milestone.
-4. Do not add domain randomization until baseline manipulation works.
-5. Do not train a policy until demonstration replay works reliably.
-6. Keep teleoperation input separate from robot control.
-7. Prefer reusable modules over large standalone scripts.
-8. Preserve the Windows Isaac / WSL training separation.
-9. Never assume an Isaac API version; this project currently uses Isaac Sim 6.0.1.
-10. Test changes in simulation before modifying training infrastructure.
+1. Keep implementations small, modular and testable.
+2. Explain architectural decisions before introducing new technologies.
+3. Avoid unnecessary dependencies and infrastructure.
+4. Separate hardware interfaces from high-level robot logic.
+5. Keep robot-specific parameters outside application code.
+6. Use structured logging and explicit error handling.
+7. Validate hardware access before enabling actuation.
+8. Implement appropriate motor limits, watchdogs and emergency-stop mechanisms.
+9. Avoid privileged containers and unnecessary network exposure.
+10. Never commit credentials, private keys, generated build files or runtime logs.
+11. Preserve compatibility between simulated and physical robot interfaces where practical.
+12. Do not introduce new components before their prerequisites are validated.
 
----
+## Startup and Operations
 
-## Near-Term Milestones
+The eventual robotics stack should support a unified startup command.
 
-M1 - Load XLe USD                     DONE
-M2 - Inspect articulation/joints
-M3 - Command individual joints
-M4 - End-effector IK controller
-M5 - Keyboard teleoperation
-M6 - Basic manipulation scene
-M7 - Cameras and observations
-M8 - Demonstration recording
-M9 - Demonstration replay
-M10 - Behavioral cloning baseline
-M11 - Policy inference in simulation
-M12 - Domain randomization
-M13 - Quest VR teleoperation
-M14 - Physical XLe integration
-M15 - Sim-to-real experiments
+Docker Compose and ROS 2 Launch should manage runtime processes independently of interactive terminal sessions.
 
-Do not skip milestones without a specific reason.
+The startup utility should create a dedicated tmux operations dashboard containing:
+
+- One pane displaying startup progress and system logs.
+- Three interactive panes for diagnostics and debugging.
+
+The robotics stack must not depend on an active SSH or tmux client to remain operational.
+
+## Legacy Implementation
+
+The original simulation-first manipulation implementation is preserved in:
+
+`archive/legacy-manipulation`
+
+Previous simulation and hardware-control feature branches are also retained.
+
+Reuse validated legacy functionality selectively instead of duplicating working implementations.
+
+## Development Roadmap
+
+- M1 — Repository and runtime foundation
+- M2 — Camera and sensor bringup
+- M3 — Robot description and coordinate transforms
+- M4 — Arm hardware interface
+- M5 — Mobile base interface
+- M6 — Unified startup and diagnostics
+- M7 — Teleoperation
+- M8 — Perception
+- M9 — SLAM and navigation
+- M10 — Manipulation and motion planning
+- M11 — Demonstration recording and replay
+- M12 — Learned policies and sim-to-real integration
+- M13 — Automated testing, releases and deployment
+
+Implement and validate each milestone incrementally.
