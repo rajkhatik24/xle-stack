@@ -1,0 +1,19 @@
+services:
+  dev:
+    image: xle-base:dev
+
+    build: 
+      context: ./docker/base
+      dockerfile: Dockerfile
+    
+    working_dir: /workspace
+
+    volumes:
+      - ./ros2_ws:/workspace
+    
+    user: "${XLE_UID:-1000}:${XLE_GID:-1000}"
+
+    environment:
+      HOME: /tmp
+
+    command: bash

@@ -24,6 +24,46 @@ The repository follows a modular monorepo architecture, separating robotics appl
 
 Currently establishing the core software architecture and containerized robotics runtime.
 
+## Development Environment
+
+The development environment runs ROS 2 Jazzy on Ubuntu 24.04 inside Docker, independently of the host operating system.
+
+### Prerequisites
+
+- Docker Engine
+- Docker Compose v2
+- Git
+
+### Build the development image
+
+```bash
+docker compose build dev
+```
+
+### Launch the development container
+
+```bash
+docker compose run --rm dev
+```
+
+The local `ros2_ws/` directory is mounted at `/workspace` inside the container. The container runs as a non-root user to avoid permission conflicts with host files.
+
+### Build the ROS 2 workspace
+
+```bash
+colcon build --symlink-install
+```
+
+### Architecture
+
+- `docker/base/`: Common ROS 2 container foundation.
+- `compose.yaml`: Container configuration and orchestration.
+- `ros2_ws/src/`: Robotics application packages.
+
+The development environment serves as the foundation for future hardware, sensor, perception and control services.
+
+
+
 ## Development Workflow
 
 Feature development takes place on dedicated feature branches, with integration into `develop` and validated releases promoted to `main`.
