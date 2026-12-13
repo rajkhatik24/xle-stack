@@ -1,0 +1,6 @@
+# Motor bus 1: Arm and head
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="1a86", ENV{ID_MODEL_ID}=="55d3", ENV{ID_SERIAL_SHORT}=="5B90149318", SYMLINK+="xle/motor_bus_1"
+
+# Motor bus 2: Arm and mobile base
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="1a86", ENV{ID_MODEL_ID}=="55d3", ENV{ID_SERIAL_SHORT}=="5B91029236", SYMLINK+="xle/motor_bus_2"
+

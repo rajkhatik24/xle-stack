@@ -1,0 +1,8 @@
+# Left wrist camera
+SUBSYSTEM=="video4linux", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-0000:00:14.0-usb-0:5.4:1.0", ATTR{index}=="0", SYMLINK+="xle/camera_left_wrist"
+
+# Head camera
+SUBSYSTEM=="video4linux", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-0000:00:14.0-usb-0:5.2:1.0", ATTR{index}=="0", SYMLINK+="xle/camera_head"
+
+# Right wrist camera
+SUBSYSTEM=="video4linux", ENV{ID_VENDOR_ID}=="05a3", ENV{ID_MODEL_ID}=="9230", ENV{ID_PATH}=="pci-0000:00:14.0-usb-0:4:1.0", ATTR{index}=="0", SYMLINK+="xle/camera_right_wrist"
